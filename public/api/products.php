@@ -40,5 +40,48 @@ if ($method == 'GET') {
     exit;
 }
 
+if ($method == 'POST') {
+    
+    $data = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($data)) {
+        $data = [];
+    }
+
+    $name = $data['name'] ?? null;
+    $price = $data['price'] ?? null;
+    $stock = $data['stock'] ?? 0;
+
+    $fields = [];
+
+    if (!is_string($name) || strlen(trim($name)) < 1 || strlen($name) > 100) {
+        $fields['name'] = 'name is required (1 to 100 characters)';
+    }
+    if (!is_numeric($price) || $price < 0) {
+        $fields['price'] = 'price must be a number 0 or more';
+    }
+    if (!is_numeric($stock) || (int) $stock != $stock || $stock < 0) {
+        $fields['stock'] = 'stock must be a whole number 0 or more';
+    }
+
+    if (count($fields) > 0) {
+        http_response_code(422);
+        echo json_encode(['error' => 'validation', 'fields' => $fields]);
+        exit;
+    }
+
+    $stmt = $pdo->prepare('INSERT INTO products (name, price, stock) VALUES (?, ?, ?)');
+    $stmt->execute([trim($name), (float) $price, (int) $stock]);
+    $newId = (int) $pdo->lastInsertId();
+
+    http_response_code(201);
+    echo json_encode([
+        'id' => $newId,
+        'name' => trim($name),
+        'price' => (float) $price,
+        'stock' => (int) $stock
+    ]);
+    exit;
+}
+
 http_response_code(405);
 echo json_encode(['error' => 'method not allowed']);
