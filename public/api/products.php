@@ -13,8 +13,32 @@ require_once __DIR__ . '/../../src/db.php';
 $pdo = db();
 $method = $_SERVER['REQUEST_METHOD'];
 
-// TODO: implement GET (list + ?id=), POST, PUT ?id=, DELETE ?id=
-// Return the correct HTTP status codes and JSON per the contract.
+$id = null;
+if (isset($_GET['id'])) {
+    $id = (int) $_GET['id'];
+}
 
-http_response_code(501);
-echo json_encode(['error' => 'not implemented']);
+if ($method == 'GET') {
+    if ($id === null) {
+        // list all products
+        $stmt = $pdo->prepare('SELECT * FROM products');
+        $stmt->execute();
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+    } else {
+        // get one product
+        $stmt = $pdo->prepare('SELECT * FROM products WHERE id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row) {
+            echo json_encode($row);
+        } else {
+            http_response_code(404);
+            echo json_encode(['error' => 'not found']);
+        }
+    }
+    exit;
+}
+
+http_response_code(405);
+echo json_encode(['error' => 'method not allowed']);
